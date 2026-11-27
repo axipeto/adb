@@ -35,6 +35,14 @@
   .opcoes label:has(input:checked) { border-color:var(--preto); background:#fff8e6; }
   .opcoes input { margin-top:3px; accent-color:var(--preto); }
   .arq small { display:block; color:var(--cinza); font-size:12.5px; }
+  .opcoes label.arq { align-items:center; gap:10px; }
+  .arq svg { width:30px; height:30px; flex:none; color:var(--preto); fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .arq:has(input:checked) svg { color:#b57b00; }
+  .armadilha { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .final .botoes { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  #envio { margin-top:12px; font-size:14px; }
+  #envio.ok { color:#1d6b2f; font-weight:600; }
+  #envio.erro { color:#a3261b; }
   .dica { font-size:12.5px; color:var(--cinza); margin-top:8px; }
   .final { background:#fff; border:2px solid var(--preto); border-radius:8px; padding:20px; margin-top:34px; }
   .final h2 { margin-top:0; border:0; padding:0; }
@@ -68,10 +76,11 @@
   <div class="intro">
     <p>Este questionário tem o objetivo de entender como o escritório se apresenta hoje e como gostaria de ser percebido. Não há respostas certas ou erradas. Responda do jeito mais honesto possível: as respostas serão usadas na nossa próxima reunião para definir os arquétipos da marca.</p>
     <p>Suas respostas ficam salvas automaticamente neste navegador. Você pode fechar a página e continuar depois, desde que use o mesmo computador e navegador.</p>
-    <p><strong>Ao terminar</strong>, clique em <strong>“Gerar arquivo de respostas”</strong> no final da página e envie o arquivo baixado para a Axípeto.</p>
+    <p><strong>Ao terminar</strong>, clique em <strong>“Enviar respostas”</strong> no final da página. As respostas chegam direto para a Axípeto.</p>
   </div>
 
   <form id="form" autocomplete="off">
+    <div class="armadilha" aria-hidden="true"><label>Deixe em branco <input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
 
     <div class="card">
       <span class="pergunta">Quem está respondendo</span>
@@ -138,11 +147,12 @@
 
     <div class="final">
       <h2>Terminou?</h2>
-      <ol>
-        <li>Clique em <strong>Gerar arquivo de respostas</strong>. Um arquivo <code>.html</code> será baixado no seu computador ou celular.</li>
-        <li>Envie esse arquivo para a Axípeto (por e-mail ou WhatsApp).</li>
-      </ol>
-      <button type="button" class="btn primario" id="gerar">Gerar arquivo de respostas</button>
+      <p class="bloco-desc">Clique em <strong>Enviar respostas</strong>. Elas chegam direto para a Axípeto, sem você precisar mandar nada. Se quiser guardar suas respostas, baixe uma cópia.</p>
+      <div class="botoes">
+        <button type="button" class="btn primario" id="enviar">Enviar respostas</button>
+        <button type="button" class="btn" id="gerar">Baixar uma cópia</button>
+      </div>
+      <p id="envio" role="status" aria-live="polite"></p>
     </div>
 
     <div class="acoes">
@@ -207,8 +217,22 @@
     </div>`).join('');
   document.getElementById('palavras').innerHTML = PALAVRAS.map(p =>
     `<label><input type="checkbox" name="q10" value="${p}"> ${p}</label>`).join('');
+  const ICONES = {
+    'Sábio': '<path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/>',
+    'Protetor': '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+    'Herói': '<path d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
+    'Governante': '<path d="M3 8l4 4 5-6 5 6 4-4-2 10H5z"/><path d="M5 21h14"/>',
+    'Mentor': '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    'Explorador': '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    'Rebelde': '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>',
+    'Criador': '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+    'Inocente': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+    'Amante': '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+    'Bobo': '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.5 2.5 2 4 2s3-.5 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
+    'Homem comum': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.8 0 4.5 2 4.5 5"/>'
+  };
   document.getElementById('perfis').innerHTML = PERFIS.map(([p, d]) =>
-    `<label class="arq"><input type="checkbox" name="q12" value="${p}"> <span>${p}<small>${d}</small></span></label>`).join('');
+    `<label class="arq"><input type="checkbox" name="q12" value="${p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[p]}</svg><span>${p}<small>${d}</small></span></label>`).join('');
 
   /* ---------- Salvamento local ---------- */
   const KEY = 'adb-questionario-arquetipos-v1';
@@ -381,7 +405,61 @@ ${bloco(13, ABERTAS.q13, texto(d.q13))}${bloco(14, ABERTAS.q14, texto(d.q14))}${
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    status.textContent = 'Arquivo gerado. Envie-o para a Axípeto.';
+    status.textContent = 'Cópia baixada.';
+  });
+
+  /* ---------- Envio automático (n8n) ---------- */
+  const WEBHOOK = 'https://axipeto.app.n8n.cloud/webhook/8e16dae1-030d-4e57-90c3-730ee6cf9a2d';
+  const KEY_ENVIO = KEY + '-enviado';
+  const envio = document.getElementById('envio');
+  const btnEnviar = document.getElementById('enviar');
+
+  function mostrarEnvio(msg, tipo) { envio.textContent = msg; envio.className = tipo || ''; }
+  function hora(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  try {
+    const ja = localStorage.getItem(KEY_ENVIO);
+    if (ja) mostrarEnvio('Respostas enviadas em ' + hora(ja) + '. Obrigado!', 'ok');
+  } catch (e) {}
+
+  btnEnviar.addEventListener('click', async () => {
+    const d = coletar();
+    const n = contar(d);
+    if (!(d.nome || '').trim()) {
+      alert('Preencha seu nome no início da página antes de enviar.');
+      document.getElementById('nome').focus();
+      return;
+    }
+    if (n < TOTAL && !confirm('Você respondeu ' + n + ' de ' + TOTAL + ' perguntas. Enviar mesmo assim?')) return;
+    let ja = null;
+    try { ja = localStorage.getItem(KEY_ENVIO); } catch (e) {}
+    if (ja && !confirm('Você já enviou suas respostas em ' + hora(ja) + '. Enviar de novo com as alterações?')) return;
+
+    btnEnviar.disabled = true;
+    mostrarEnvio('Enviando…');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const res = await fetch(WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(d),
+        signal: ctrl.signal
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error('resposta ' + res.status);
+      const agora = new Date().toISOString();
+      try { localStorage.setItem(KEY_ENVIO, agora); } catch (e) {}
+      mostrarEnvio('Respostas enviadas em ' + hora(agora) + '. Obrigado!', 'ok');
+      status.textContent = 'Respostas enviadas.';
+    } catch (e) {
+      mostrarEnvio('Não foi possível enviar agora. Verifique sua internet e tente de novo. Se continuar dando erro, clique em “Baixar uma cópia” e envie o arquivo para a Axípeto.', 'erro');
+    } finally {
+      clearTimeout(timer);
+      btnEnviar.disabled = false;
+    }
   });
 </script>
 </body>
